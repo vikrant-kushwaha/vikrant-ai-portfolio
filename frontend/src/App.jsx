@@ -63,7 +63,7 @@ const projects = [
   { n: '04', title: 'Banking FAQ Chatbot API', category: 'Personal project', description: 'REST API backend with multi-turn conversation support, interaction audit logging, MongoDB-backed conversation history and rate limiting.', stack: ['Java', 'Spring Boot', 'MongoDB', 'Claude API', 'Docker'], icon: MessageCircle },
 ]
 
-const navItems = [['About', '#about'], ['Experience', '#experience'], ['Skills', '#skills'], ['Projects', '#projects'], ['Education', '#education']]
+const navItems = [['About', '#about'], ['Experience', '#experience'], ['Skills', '#skills'], ['Projects', '#projects'], ['Architecture', '#architecture'], ['Education', '#education']]
 const suggestions = ['Summarize Vikrant’s RAG experience', 'Explain the CDC pipeline architecture', 'What are his key technical skills?']
 const githubUrl = 'https://github.com/vikrant-kushwaha'
 const linkedinUrl = 'https://www.linkedin.com/in/vikrant-kushwaha-642805173/'
@@ -124,7 +124,6 @@ export default function App() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [chatOpen, setChatOpen] = useState(false)
   const [health, setHealth] = useState('checking')
-  const [activeTech, setActiveTech] = useState('Generative AI & RAG')
   useEffect(() => {
     fetch(`${API_BASE}/api/health`).then(r => r.json()).then(d => setHealth(d.llm_configured && d.qdrant === 'connected' ? 'ready' : 'setup')).catch(() => setHealth('offline'))
   }, [])
@@ -187,23 +186,53 @@ export default function App() {
         <div className="timeline">{experiences.map((exp, idx) => <motion.article className="experience-card" key={exp.company} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: .15 }} transition={{ duration: .5 }}><div className="timeline-marker"><span>{idx + 1}</span></div><div className="experience-top"><div><span className="company-tag">{exp.tag}</span><h3>{exp.company}</h3><p>{exp.role}</p></div><div className="experience-date"><strong>{exp.period}</strong><span>{exp.location}</span></div></div>{exp.projects.map(project => <div className="role-project" key={project.name}><h4>{project.name}</h4><span className="stack-line">{project.stack}</span><ul>{project.bullets.map(b => <li key={b}>{b}</li>)}</ul></div>)}</motion.article>)}</div>
       </section>
 
-      <section className="section-wrap content-section" id="skills"><div className="arsenal-heading"><span className="arsenal-title">TECHNOLOGY ARSENAL</span><span className="arsenal-rule"/><p>Interact to explore my tech stack</p></div>
-        <div className="arsenal-stage" aria-label="Interactive technology stack">
-          <div className="arsenal-stars"/>
-          <div className="arsenal-core"><span className="arsenal-core-icon">⌘</span><strong>{activeTech}</strong><small>SELECTED TECHNOLOGY</small></div>
-          {[
-            ['OpenAI GPT','✦','pos-a','ai'],['LangChain','↗','pos-b','ai'],['LangGraph','⌘','pos-c','ai'],['RAG','◈','pos-d','ai'],['Embeddings','⠿','pos-e','ai'],['Qdrant','◉','pos-f','ai'],['Python','🐍','pos-g','ai'],['FastAPI','⚡','pos-h','ai'],['Pydantic','◇','pos-i','ai'],['Java','☕','pos-j','backend'],['Spring Boot','◉','pos-k','backend'],['Microservices','▦','pos-l','backend'],['Apache Kafka','◌','pos-m','data'],['Kafka Streams','⇢','pos-n','data'],['MySQL','▤','pos-o','data'],['MongoDB','◉','pos-p','data'],['Apache Druid','◈','pos-q','data'],['Apache Spark','✺','pos-r','data'],['Hibernate','▣','pos-s','backend'],['Grafana','▥','pos-t','tools'],['Git & GitHub','⌥','pos-u','tools'],['Apache Airflow','◉','pos-v','data']
-          ].map(([name, symbol, position, type], i) => <motion.button type="button" key={name} className={`arsenal-chip ${position} ${type} ${activeTech === name ? 'active' : ''}`} onClick={() => setActiveTech(name)} whileHover={{ scale: 1.08 }} whileTap={{ scale: .96 }} aria-pressed={activeTech === name}><span>{symbol}</span>{name}</motion.button>)}
-          <div className="arsenal-hint">AI & RAG <i/> BACKEND <i/> DATA ENGINEERING</div>
-        </div>
-        <div className="arsenal-selected"><span>Exploring</span><strong>{activeTech}</strong><p>{skills.flatMap(group => group.items).includes(activeTech) ? 'Part of my hands-on engineering toolkit.' : 'Technology used across my backend and data engineering work.'}</p></div>
+      <section className="section-wrap content-section" id="skills"><SectionHeading eyebrow="03 — TECHNOLOGY ARSENAL" title={<>My <span className="gradient-text">GenAI, RAG & backend</span> toolkit.</>} detail="A focused technology stack led by Generative AI and retrieval engineering, backed by Java services, streaming systems and enterprise data platforms."/>
+        <div className="skills-grid">{skills.map((group, i) => { const Icon = group.icon; return <motion.div className={`skill-card ${group.featured ? 'skill-card-featured' : ''}`} key={group.title} initial={{ opacity: 0, y: 18 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: .15 }} transition={{ delay: i * .05 }}><div className="skill-card-head"><span className="skill-icon"><Icon size={18}/></span><h3>{group.title}</h3></div><div className="skill-tags">{group.items.map(item => <span key={item}>{item}</span>)}</div></motion.div>})}</div>
       </section>
 
       <section className="section-wrap content-section" id="projects"><SectionHeading eyebrow="04 — SELECTED WORK" title={<>Systems, pipelines & <span className="gradient-text">AI applications.</span></>} detail="Selected professional and personal projects described in my resume."/>
         <div className="projects-grid">{projects.map((project, i) => { const Icon = project.icon; return <motion.article className={`project-card ${project.featured ? 'featured' : ''}`} key={project.n} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: .15 }} transition={{ delay: i * .06 }}><div className="project-card-top"><span className="project-number">{project.n} / 04</span><span className="project-icon"><Icon size={19}/></span></div><span className="project-category">{project.category}</span><h3>{project.title}</h3><p>{project.description}</p><div className="project-stack">{project.stack.map(s => <span key={s}>{s}</span>)}</div></motion.article>})}</div>
       </section>
 
-      <section className="section-wrap content-section" id="education"><SectionHeading eyebrow="05 — EDUCATION & CREDENTIALS" title={<>The foundation <span className="gradient-text">behind the work.</span></>}/>
+      <section className="section-wrap content-section architecture-section" id="architecture">
+        <SectionHeading eyebrow="05 — SYSTEM ARCHITECTURE & DESIGN" title={<>Designing a secure <span className="gradient-text">RAG workflow.</span></>} detail="An end-to-end view of the knowledge assistant: asynchronous knowledge ingestion, permission-aware retrieval and grounded answer generation."/>
+
+        <div className="architecture-overview">
+          <div className="architecture-lane-heading"><span className="architecture-lane-icon"><Database size={16}/></span><div><strong>Knowledge ingestion · Offline / asynchronous path</strong><small>Prepare enterprise knowledge before users ask questions.</small></div></div>
+          <div className="architecture-flow" aria-label="Document ingestion architecture">
+            <div className="architecture-node"><FileText/><strong>Knowledge sources</strong><small>PDF · PowerPoint · DB resources</small></div>
+            <ArrowRight className="architecture-arrow"/>
+            <div className="architecture-node"><Layers3/><strong>Ingestion & preparation</strong><small>Extract · clean · chunk · attach metadata</small></div>
+            <ArrowRight className="architecture-arrow"/>
+            <div className="architecture-node"><Cpu/><strong>Embedding generation</strong><small>Convert chunks into vectors</small></div>
+            <ArrowRight className="architecture-arrow"/>
+            <div className="architecture-node architecture-node-primary"><Database/><strong>Qdrant vector store</strong><small>Vectors + searchable metadata</small></div>
+          </div>
+
+          <div className="architecture-lane-heading query-lane-heading"><span className="architecture-lane-icon"><MessageCircle size={16}/></span><div><strong>Question answering · Online request path</strong><small>Authenticate, authorize, retrieve and generate a grounded response.</small></div></div>
+          <div className="architecture-flow query-flow" aria-label="Question answering architecture">
+            <div className="architecture-node"><MessageCircle/><strong>React chat UI</strong><small>Question + conversation history</small></div>
+            <ArrowRight className="architecture-arrow"/>
+            <div className="architecture-node"><Server/><strong>FastAPI endpoint</strong><small>Validate request · orchestrate workflow</small></div>
+            <ArrowRight className="architecture-arrow"/>
+            <div className="architecture-node architecture-node-secure"><ShieldCheck/><strong>Identity & access check</strong><small>Resolve caller and permitted customer scope</small></div>
+            <ArrowRight className="architecture-arrow"/>
+            <div className="architecture-node"><Workflow/><strong>Retrieve & rerank</strong><small>Scoped vector search · relevant context</small></div>
+            <ArrowRight className="architecture-arrow"/>
+            <div className="architecture-node architecture-node-primary"><Sparkles/><strong>LLM response</strong><small>Grounded answer + source references</small></div>
+          </div>
+        </div>
+
+        <div className="architecture-detail-grid">
+          <article className="architecture-detail-card"><span className="architecture-detail-kicker">01 / INGESTION DESIGN</span><h3>Prepare once, retrieve many times.</h3><p>Ingestion is separated from chat-time requests. Source files and database resources are extracted, normalized and divided into retrieval-sized chunks. Each chunk is embedded and indexed in Qdrant with metadata needed for filtering and traceability.</p><div className="architecture-tags"><span>Document parsing</span><span>Chunking</span><span>Embeddings</span><span>Qdrant indexing</span></div></article>
+          <article className="architecture-detail-card"><span className="architecture-detail-kicker">02 / RETRIEVAL DESIGN</span><h3>Relevant context, not the whole knowledge base.</h3><p>The question is converted into an embedding and used for semantic retrieval. Candidate chunks are reranked for relevance, then only the selected context is passed into the LLM prompt to produce a context-grounded answer.</p><div className="architecture-tags"><span>Semantic search</span><span>Top-K retrieval</span><span>Reranking</span><span>Grounded generation</span></div></article>
+          <article className="architecture-detail-card architecture-security-card"><span className="architecture-detail-kicker">03 / AUTHENTICATION & AUTHORIZATION</span><h3>Enforce customer-level data isolation.</h3><p>Authenticate the caller at the API boundary, derive the customer identity and allowed policy scope from trusted server-side identity data, and apply that scope as a metadata filter during vector retrieval. Never trust a customer ID supplied only in the question or UI.</p><div className="security-steps"><span><ShieldCheck size={14}/> Verify caller identity</span><span><Check size={14}/> Resolve customer / policy permissions</span><span><Check size={14}/> Filter Qdrant retrieval by access scope</span><span><Check size={14}/> Return only authorized context and sources</span></div></article>
+          <article className="architecture-detail-card"><span className="architecture-detail-kicker">04 / API & RESPONSE DESIGN</span><h3>Keep the service boundary explicit.</h3><p>FastAPI exposes the chat and health endpoints used by the React application. Pydantic validates request payloads; the response returns the generated answer together with source file and page details so the UI can display supporting references.</p><div className="architecture-tags"><span>React</span><span>FastAPI</span><span>Pydantic</span><span>Source attribution</span></div></article>
+        </div>
+        <p className="architecture-note"><ShieldCheck size={15}/> Security design note: identity-provider configuration, token format and permission-store implementation should reflect the actual backend deployment. The frontend does not make authorization decisions; access control belongs on the trusted API / retrieval side.</p>
+      </section>
+
+      <section className="section-wrap content-section" id="education"><SectionHeading eyebrow="06 — EDUCATION & CREDENTIALS" title={<>The foundation <span className="gradient-text">behind the work.</span></>}/>
         <div className="education-grid"><div className="education-card"><div className="education-icon"><GraduationCap size={20}/></div><div><span className="education-type">BACHELOR’S DEGREE · 2019–2022</span><h3>B.Tech, Computer Science and Engineering</h3><p>Feroze Gandhi Institute of Technology, Raebareli, Uttar Pradesh</p><strong>8.48 SGPA</strong></div></div><div className="education-card"><div className="education-icon"><GraduationCap size={20}/></div><div><span className="education-type">DIPLOMA · 2016–2019</span><h3>Diploma, Information Technology</h3><p>Government Polytechnic, Mirzapur, Uttar Pradesh</p><strong>82%</strong></div></div></div>
         <div className="cert-row"><span className="cert-label">CERTIFICATIONS</span><div><span><Check size={14}/> Microsoft Certified: Azure Fundamentals (AZ-900) · Mar 2022</span><span><Check size={14}/> Certified Silver Developer · IIT Kanpur · 2020</span></div></div>
       </section>
