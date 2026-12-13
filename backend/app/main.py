@@ -6,7 +6,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from openai import APIStatusError, APIConnectionError, AuthenticationError, NotFoundError, RateLimitError, PermissionDeniedError
 from .config import settings
-from .knowledge import client, qdrant, ingest_resume, retrieve, ensure_collection, validate_openai_configuration
+from .knowledge import client, ingest_resume, retrieve, ensure_collection, validate_openai_configuration, validate_supabase_configuration, get_indexed_count
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -40,16 +40,16 @@ class ChatResponse(BaseModel):
 @app.get("/api/health")
 def health():
     try:
-        info = qdrant.get_collection(settings.qdrant_collection)
-        count, qdrant_status = info.points_count or 0, "connected"
+        validate_supabase_configuration()
+        count, database_status = get_indexed_count(), "connected"
     except Exception:
-        count, qdrant_status = 0, "unavailable"
+        count, database_status = 0, "unavailable"
     return {
-        "status": "ok", "service": "vikrant-portfolio-api", "qdrant": qdrant_status,
+        "status": "ok", "service": "vikrant-portfolio-api", "supabase": database_status,
         "indexed_chunks": count, "llm_configured": bool(settings.openai_api_key.strip()),
         "llm_provider": "openai", "chat_model": settings.openai_chat_model,
         "embedding_provider": "openai", "embedding_model": settings.openai_embedding_model,
-        "embedding_dimensions": settings.qdrant_vector_size,
+        "embedding_dimensions": settings.vector_size,
     }
 
 @app.get("/api/profile")

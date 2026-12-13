@@ -3,10 +3,10 @@ import hashlib
 import uuid
 import fitz
 from openai import OpenAI
-from qdrant_client import QdrantClient, models
+from supabase import Client, create_client
 from .config import settings
 
-VECTOR_SIZE = settings.qdrant_vector_size
+VECTOR_SIZE = settings.vector_size
 
 if not settings.openai_api_key.strip():
     # Keep imports and health endpoints available; chat/ingestion validate the key before use.
@@ -19,7 +19,23 @@ else:
         max_retries=2,
     )
 
-qdrant = QdrantClient(url=settings.qdrant_url, api_key=settings.qdrant_api_key or None, timeout=30)
+supabase: Client | None = None
+if settings.supabase_url.strip() and settings.supabase_secret_key.strip():
+    supabase = create_client(settings.supabase_url.strip(), settings.supabase_secret_key.strip())
+
+
+def validate_supabase_configuration() -> None:
+    if supabase is None:
+        raise RuntimeError(
+            "SUPABASE_URL and SUPABASE_SECRET_KEY are required. Configure them in backend/.env "
+            "or in your Render backend environment variables."
+        )
+
+
+def get_indexed_count() -> int:
+    validate_supabase_configuration()
+    response = supabase.table("resume_chunks").select("id", count="exact").limit(1).execute()
+    return int(response.count or 0)
 
 
 def validate_openai_configuration() -> None:
@@ -73,12 +89,9 @@ def extract_resume_chunks() -> list[dict]:
 
 
 def ensure_collection():
-    names = [item.name for item in qdrant.get_collections().collections]
-    if settings.qdrant_collection not in names:
-        qdrant.create_collection(
-            collection_name=settings.qdrant_collection,
-            vectors_config=models.VectorParams(size=VECTOR_SIZE, distance=models.Distance.COSINE),
-        )
+    # The table and match_resume_chunks RPC are created once in Supabase SQL Editor.
+    validate_supabase_configuration()
+    return True
 
 
 def _embed(texts: list[str]) -> list[list[float]]:
@@ -91,47 +104,58 @@ def _embed(texts: list[str]) -> list[list[float]]:
     if vectors and len(vectors[0]) != VECTOR_SIZE:
         raise RuntimeError(
             f"OpenAI embedding model returned {len(vectors[0])} dimensions, but QDRANT_VECTOR_SIZE={VECTOR_SIZE}. "
-            "Update the Qdrant dimension and reindex the collection."
+            "Check the pgvector column dimension and reindex the resume."
         )
     return vectors
 
 
+def _vector_literal(vector: list[float]) -> str:
+    # PostgREST accepts pgvector values as their textual representation.
+    return "[" + ",".join(str(value) for value in vector) + "]"
+
+
 def ingest_resume(force: bool = False) -> int:
     validate_openai_configuration()
-    ensure_collection()
+    validate_supabase_configuration()
     if not force:
-        info = qdrant.get_collection(settings.qdrant_collection)
-        if info.points_count and info.points_count > 0:
-            return info.points_count
+        existing = get_indexed_count()
+        if existing:
+            return existing
+
     chunks = extract_resume_chunks()
     if force:
-        qdrant.delete_collection(settings.qdrant_collection)
-        ensure_collection()
+        # Delete existing chunks before re-indexing the single-resume portfolio corpus.
+        supabase.table("resume_chunks").delete().neq("id", "00000000-0000-0000-0000-000000000000").execute()
     if not chunks:
         return 0
+
     for start in range(0, len(chunks), 32):
         batch = chunks[start:start + 32]
         vectors = _embed([item["text"] for item in batch])
-        points = [models.PointStruct(
-            id=item["id"], vector=vector,
-            payload={"text": item["text"], "page": item["page"], "source": item["source"]},
-        ) for item, vector in zip(batch, vectors)]
-        qdrant.upsert(collection_name=settings.qdrant_collection, points=points, wait=True)
+        rows = [{
+            "id": item["id"],
+            "content": item["text"],
+            "page": item["page"],
+            "source": item["source"],
+            "embedding": _vector_literal(vector),
+        } for item, vector in zip(batch, vectors)]
+        supabase.table("resume_chunks").upsert(rows).execute()
     return len(chunks)
 
 
 def retrieve(query: str, limit: int = 5) -> list[dict]:
     validate_openai_configuration()
-    ensure_collection()
-    info = qdrant.get_collection(settings.qdrant_collection)
-    if not info.points_count:
+    validate_supabase_configuration()
+    if get_indexed_count() == 0:
         ingest_resume(force=False)
     vector = _embed([query])[0]
-    result = qdrant.query_points(
-        collection_name=settings.qdrant_collection, query=vector, limit=limit, with_payload=True,
-    )
-    return [
-        {"text": point.payload.get("text", ""), "page": point.payload.get("page"),
-         "source": point.payload.get("source"), "score": round(point.score, 3)}
-        for point in result.points
-    ]
+    response = supabase.rpc("match_resume_chunks", {
+        "query_embedding": _vector_literal(vector),
+        "match_count": limit,
+    }).execute()
+    return [{
+        "text": row.get("content", ""),
+        "page": row.get("page"),
+        "source": row.get("source"),
+        "score": round(float(row.get("similarity") or 0), 3),
+    } for row in (response.data or [])]

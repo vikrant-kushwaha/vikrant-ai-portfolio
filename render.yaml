@@ -1,14 +1,4 @@
 services:
-  - type: pserv
-    name: vikrant-qdrant
-    runtime: image
-    image:
-      url: qdrant/qdrant:v1.13.2
-    disk:
-      name: vikrant-qdrant-data
-      mountPath: /qdrant/storage
-      sizeGB: 1
-
   - type: web
     name: vikrant-portfolio-api
     runtime: docker
@@ -24,12 +14,12 @@ services:
         value: gpt-4o-mini
       - key: OPENAI_EMBEDDING_MODEL
         value: text-embedding-3-small
-      - key: QDRANT_VECTOR_SIZE
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SECRET_KEY
+        sync: false
+      - key: VECTOR_SIZE
         value: "1536"
-      - key: QDRANT_URL
-        value: http://vikrant-qdrant:6333
-      - key: QDRANT_COLLECTION
-        value: vikrant_resume_openai
       - key: RESUME_PATH
         value: data/Vikrant_Prasad_Resume.pdf
       - key: ALLOWED_ORIGINS
