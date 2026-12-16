@@ -67,26 +67,38 @@ def _build_chain():
         ]
     )
 
-    chain = prompt
-
     if settings.nemo_guardrails_enabled:
+        # NeMo Guardrails 0.22+ requires the LangChain integration to be enabled
+        # before importing RunnableRails.
         os.environ.setdefault("NEMOGUARDRAILS_LLM_FRAMEWORK", "langchain")
+
         from nemoguardrails import RailsConfig
         from nemoguardrails.integrations.langchain.runnable_rails import RunnableRails
 
         config_path = Path(__file__).resolve().parent.parent / "guardrails"
+        if not config_path.is_dir():
+            raise RuntimeError(
+                f"NeMo Guardrails configuration directory not found: {config_path}"
+            )
+
         rails_config = RailsConfig.from_path(str(config_path))
         guardrails = RunnableRails(config=rails_config)
-        chain = chain | guardrails
 
-    return chain | llm | StrOutputParser()
+        # IMPORTANT:
+        # Wrap the model with guardrails. Do not put guardrails between the
+        # prompt and model as `prompt | guardrails | llm`, because RunnableRails
+        # returns an AIMessage and the next ChatOpenAI then receives a single
+        # AIMessage instead of a PromptValue/string/list of messages.
+        return prompt | (guardrails | llm) | StrOutputParser()
+
+    return prompt | llm | StrOutputParser()
 
 
 @traceable(name="portfolio-rag-generation", run_type="chain")
 def generate_answer(
-    question: str,
-    context: str,
-    history: list[dict] | None = None,
+        question: str,
+        context: str,
+        history: list[dict] | None = None,
 ) -> str:
     chain = _build_chain()
     return chain.invoke(
