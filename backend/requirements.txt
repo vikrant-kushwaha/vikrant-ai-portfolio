@@ -5,4 +5,3 @@ supabase==2.28.0
 pydantic-settings==2.7.1
 PyMuPDF==1.25.1
 python-dotenv==1.0.1
-langsmith
