@@ -14,6 +14,9 @@ RUN python -m pip install --upgrade pip setuptools wheel \
 # Copy application
 COPY app ./app
 COPY data ./data
+COPY guardrails ./guardrails
+COPY scripts ./scripts
+COPY evaluation ./evaluation
 # Create required directories
 RUN mkdir -p data
 EXPOSE 8000
